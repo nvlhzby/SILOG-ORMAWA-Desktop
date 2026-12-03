@@ -1,0 +1,376 @@
+package com.mycompany.silog.ormawa.util;
+
+import com.formdev.flatlaf.FlatLightLaf;
+import java.awt.BasicStroke;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Insets;
+import java.awt.RenderingHints;
+import java.awt.geom.RoundRectangle2D;
+import javax.swing.BorderFactory;
+import javax.swing.Icon;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.SwingConstants;
+import javax.swing.UIManager;
+import javax.swing.border.EmptyBorder;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.JTableHeader;
+
+/**
+ * Tema visual modern berbasis FlatLaf untuk aplikasi desktop SILOG-ORMAWA.
+ */
+public final class UITheme {
+
+    // Palet Warna Utama (Modern Slate & Royal Cobalt)
+    public static final Color BG_CANVAS = new Color(244, 247, 251);
+    public static final Color BG_CARD = Color.WHITE;
+    public static final Color BG_SIDEBAR = new Color(15, 23, 42);
+    public static final Color BG_SIDEBAR_HOVER = new Color(30, 41, 59);
+    public static final Color BG_SIDEBAR_ACTIVE = new Color(37, 99, 235);
+
+    public static final Color PRIMARY = new Color(37, 99, 235);
+    public static final Color PRIMARY_DARK = new Color(29, 78, 216);
+    public static final Color ACCENT_TEAL = new Color(13, 148, 136);
+    public static final Color SUCCESS = new Color(22, 163, 74);
+    public static final Color WARNING = new Color(217, 119, 6);
+    public static final Color DANGER = new Color(220, 38, 38);
+
+    public static final Color TEXT_PRIMARY = new Color(15, 23, 42);
+    public static final Color TEXT_SECONDARY = new Color(100, 116, 139);
+    public static final Color TEXT_MUTED = new Color(148, 163, 184);
+    public static final Color BORDER_LIGHT = new Color(226, 232, 240);
+    public static final Color ROW_ALT = new Color(248, 250, 252);
+    public static final Color ROW_SELECTED = new Color(219, 234, 254);
+
+    // Tipografi
+    public static final String FONT_FAMILY = "Segoe UI";
+    public static final Font FONT_TITLE = new Font(FONT_FAMILY, Font.BOLD, 21);
+    public static final Font FONT_SUBTITLE = new Font(FONT_FAMILY, Font.PLAIN, 13);
+    public static final Font FONT_SECTION = new Font(FONT_FAMILY, Font.BOLD, 14);
+    public static final Font FONT_LABEL = new Font(FONT_FAMILY, Font.BOLD, 12);
+    public static final Font FONT_BODY = new Font(FONT_FAMILY, Font.PLAIN, 13);
+    public static final Font FONT_SMALL = new Font(FONT_FAMILY, Font.PLAIN, 11);
+    public static final Font FONT_STAT_NUM = new Font(FONT_FAMILY, Font.BOLD, 26);
+
+    private UITheme() {
+    }
+
+    public static void setupLookAndFeel() {
+        try {
+            FlatLightLaf.setup();
+            UIManager.put("defaultFont", FONT_BODY);
+            UIManager.put("Button.arc", 10);
+            UIManager.put("Component.arc", 10);
+            UIManager.put("TextComponent.arc", 10);
+            UIManager.put("ProgressBar.arc", 10);
+            UIManager.put("ScrollBar.thumbArc", 999);
+            UIManager.put("ScrollBar.width", 10);
+            UIManager.put("Component.focusWidth", 1);
+            UIManager.put("Component.focusColor", PRIMARY);
+            UIManager.put("Table.showHorizontalLines", true);
+            UIManager.put("Table.showVerticalLines", false);
+            UIManager.put("Table.gridColor", BORDER_LIGHT);
+            UIManager.put("TableHeader.background", new Color(241, 245, 249));
+            UIManager.put("TableHeader.foreground", TEXT_PRIMARY);
+            UIManager.put("TableHeader.font", FONT_LABEL);
+            UIManager.put("TableHeader.height", 36);
+        } catch (Exception ex) {
+            System.err.println("Gagal inisialisasi FlatLaf: " + ex.getMessage());
+        }
+    }
+
+    /**
+     * Panel kartu modern dengan sudut membulat dan garis tepi halus.
+     */
+    public static JPanel createCardPanel(int padding) {
+        JPanel panel = new RoundedPanel(14, BG_CARD, BORDER_LIGHT);
+        panel.setBorder(new EmptyBorder(padding, padding, padding, padding));
+        return panel;
+    }
+
+    public static JButton createPrimaryButton(String text) {
+        return createStyledButton(text, PRIMARY, Color.WHITE, null);
+    }
+
+    public static JButton createSuccessButton(String text) {
+        return createStyledButton(text, SUCCESS, Color.WHITE, null);
+    }
+
+    public static JButton createDangerButton(String text) {
+        return createStyledButton(text, DANGER, Color.WHITE, null);
+    }
+
+    public static JButton createWarningButton(String text) {
+        return createStyledButton(text, WARNING, Color.WHITE, null);
+    }
+
+    public static JButton createSecondaryButton(String text) {
+        return createStyledButton(text, new Color(241, 245, 249), TEXT_PRIMARY, BORDER_LIGHT);
+    }
+
+    public static JButton createStyledButton(String text, Color bg, Color fg, Color border) {
+        JButton btn = new JButton(text);
+        btn.setFont(new Font(FONT_FAMILY, Font.BOLD, 12));
+        btn.setBackground(bg);
+        btn.setForeground(fg);
+        btn.setFocusPainted(false);
+        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btn.setMargin(new Insets(8, 16, 8, 16));
+        if (border != null) {
+            btn.putClientProperty("JButton.buttonType", "roundRect");
+            btn.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(border, 1, true),
+                    new EmptyBorder(7, 15, 7, 15)));
+        }
+        return btn;
+    }
+
+    public static JLabel createFieldLabel(String text) {
+        JLabel lbl = new JLabel(text);
+        lbl.setFont(FONT_LABEL);
+        lbl.setForeground(TEXT_PRIMARY);
+        return lbl;
+    }
+
+    public static JLabel createSectionTitle(String text) {
+        JLabel lbl = new JLabel(text);
+        lbl.setFont(FONT_SECTION);
+        lbl.setForeground(TEXT_PRIMARY);
+        return lbl;
+    }
+
+    public static void styleTable(JTable table) {
+        table.setRowHeight(34);
+        table.setFont(FONT_BODY);
+        table.setForeground(TEXT_PRIMARY);
+        table.setBackground(Color.WHITE);
+        table.setSelectionBackground(ROW_SELECTED);
+        table.setSelectionForeground(TEXT_PRIMARY);
+        table.setGridColor(BORDER_LIGHT);
+        table.setShowVerticalLines(false);
+        table.setIntercellSpacing(new Dimension(0, 1));
+        table.setFillsViewportHeight(true);
+
+        JTableHeader header = table.getTableHeader();
+        header.setFont(FONT_LABEL);
+        header.setBackground(new Color(241, 245, 249));
+        header.setForeground(TEXT_SECONDARY);
+        header.setReorderingAllowed(false);
+        header.setPreferredSize(new Dimension(header.getPreferredSize().width, 38));
+
+        DefaultTableCellRenderer defaultRenderer = new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable tbl, Object value,
+                    boolean isSelected, boolean hasFocus, int row, int column) {
+                super.getTableCellRendererComponent(tbl, value, isSelected, hasFocus, row, column);
+                setBorder(new EmptyBorder(0, 10, 0, 10));
+                if (!isSelected) {
+                    setBackground(row % 2 == 0 ? Color.WHITE : ROW_ALT);
+                    setForeground(TEXT_PRIMARY);
+                } else {
+                    setBackground(ROW_SELECTED);
+                    setForeground(TEXT_PRIMARY);
+                }
+                return this;
+            }
+        };
+        table.setDefaultRenderer(Object.class, defaultRenderer);
+        table.setDefaultRenderer(Integer.class, defaultRenderer);
+    }
+
+    public static JScrollPane createStyledScrollPane(Component view) {
+        JScrollPane scroll = new JScrollPane(view);
+        scroll.setBorder(BorderFactory.createLineBorder(BORDER_LIGHT, 1, true));
+        scroll.getViewport().setBackground(Color.WHITE);
+        return scroll;
+    }
+
+    /**
+     * Membuat kartu ringkasan KPI untuk Dashboard / Laporan.
+     */
+    public static JPanel createStatCard(String title, JLabel valueLabel, String subtitle, Color accentColor) {
+        RoundedPanel card = new RoundedPanel(14, BG_CARD, BORDER_LIGHT);
+        card.setLayout(new BorderLayout(0, 6));
+        card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 4, 0, 0, accentColor),
+                new EmptyBorder(14, 16, 14, 16)));
+
+        JLabel lblTitle = new JLabel(title);
+        lblTitle.setFont(FONT_LABEL);
+        lblTitle.setForeground(TEXT_SECONDARY);
+
+        valueLabel.setFont(FONT_STAT_NUM);
+        valueLabel.setForeground(TEXT_PRIMARY);
+
+        JLabel lblSub = new JLabel(subtitle);
+        lblSub.setFont(FONT_SMALL);
+        lblSub.setForeground(TEXT_MUTED);
+
+        card.add(lblTitle, BorderLayout.NORTH);
+        card.add(valueLabel, BorderLayout.CENTER);
+        card.add(lblSub, BorderLayout.SOUTH);
+        return card;
+    }
+
+    /**
+     * Renderer lencana (badge) berwarna untuk kolom status/peran/kondisi pada JTable.
+     */
+    public static class BadgeCellRenderer extends DefaultTableCellRenderer {
+
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value,
+                boolean isSelected, boolean hasFocus, int row, int column) {
+            String text = value == null ? "-" : value.toString();
+            JPanel wrapper = new JPanel(new BorderLayout()) {
+                @Override
+                protected void paintComponent(Graphics g) {
+                    super.paintComponent(g);
+                    Graphics2D g2 = (Graphics2D) g.create();
+                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+                    Color[] colors = resolveBadgeColors(text);
+                    Font badgeFont = new Font(FONT_FAMILY, Font.BOLD, 11);
+                    g2.setFont(badgeFont);
+                    FontMetrics fm = g2.getFontMetrics();
+                    int textW = fm.stringWidth(text);
+                    int pillW = textW + 18;
+                    int pillH = 22;
+                    int x = 10;
+                    int y = (getHeight() - pillH) / 2;
+
+                    g2.setColor(colors[0]);
+                    g2.fill(new RoundRectangle2D.Double(x, y, pillW, pillH, 11, 11));
+                    g2.setColor(colors[1]);
+                    g2.drawString(text, x + 9, y + ((pillH - fm.getHeight()) / 2) + fm.getAscent());
+                    g2.dispose();
+                }
+            };
+            wrapper.setOpaque(true);
+            wrapper.setBackground(isSelected ? ROW_SELECTED : (row % 2 == 0 ? Color.WHITE : ROW_ALT));
+            return wrapper;
+        }
+
+        private Color[] resolveBadgeColors(String text) {
+            String lower = text.toLowerCase();
+            if (lower.contains("selesai") || lower.equals("baik") || lower.equals("internal")) {
+                return new Color[]{new Color(220, 252, 231), new Color(21, 128, 61)};
+            }
+            if (lower.contains("dipinjam") || lower.equals("admin") || lower.contains("pakai")) {
+                return new Color[]{new Color(219, 234, 254), new Color(29, 78, 216)};
+            }
+            if (lower.contains("ringan") || lower.equals("eksternal") || lower.contains("masuk")) {
+                return new Color[]{new Color(254, 243, 199), new Color(180, 83, 9)};
+            }
+            if (lower.contains("berat") || lower.contains("hilang") || lower.contains("keluar")) {
+                return new Color[]{new Color(254, 226, 226), new Color(185, 28, 28)};
+            }
+            if (lower.equals("petugas")) {
+                return new Color[]{new Color(204, 251, 241), new Color(15, 118, 110)};
+            }
+            return new Color[]{new Color(241, 245, 249), new Color(71, 85, 105)};
+        }
+    }
+
+    /**
+     * Panel dengan sudut membulat bersih.
+     */
+    public static class RoundedPanel extends JPanel {
+
+        private final int radius;
+        private final Color fillColor;
+        private final Color borderColor;
+
+        public RoundedPanel(int radius, Color fillColor, Color borderColor) {
+            this.radius = radius;
+            this.fillColor = fillColor;
+            this.borderColor = borderColor;
+            setOpaque(false);
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            int w = getWidth() - 1;
+            int h = getHeight() - 1;
+            g2.setColor(fillColor);
+            g2.fill(new RoundRectangle2D.Double(0, 0, w, h, radius, radius));
+            if (borderColor != null) {
+                g2.setColor(borderColor);
+                g2.setStroke(new BasicStroke(1f));
+                g2.draw(new RoundRectangle2D.Double(0, 0, w, h, radius, radius));
+            }
+            g2.dispose();
+            super.paintComponent(g);
+        }
+    }
+
+    /**
+     * Ikon vektor geometris sederhana untuk logo SILOG-ORMAWA.
+     */
+    public static Icon createBrandIcon(int size, Color bgColor, Color strokeColor) {
+        return new Icon() {
+            @Override
+            public void paintIcon(Component c, Graphics g, int x, int y) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(bgColor);
+                g2.fill(new RoundRectangle2D.Double(x, y, size, size, size * 0.28, size * 0.28));
+
+                g2.setColor(strokeColor);
+                g2.setStroke(new BasicStroke(Math.max(1.8f, size / 18f), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                int m = size / 4;
+                int w = size - (m * 2);
+                int topY = y + m + 2;
+                int boxH = w - 2;
+
+                // Kotak logistik + garis tutup
+                g2.drawRoundRect(x + m, topY + boxH / 4, w, (boxH * 3) / 4, 4, 4);
+                g2.drawLine(x + m - 2, topY + boxH / 4, x + m + w + 2, topY + boxH / 4);
+                g2.drawRoundRect(x + m + w / 4, topY, w / 2, boxH / 4, 3, 3);
+                g2.drawLine(x + m + w / 3, topY + (boxH * 5) / 8, x + m + (w * 2) / 3, topY + (boxH * 5) / 8);
+                g2.dispose();
+            }
+
+            @Override
+            public int getIconWidth() {
+                return size;
+            }
+
+            @Override
+            public int getIconHeight() {
+                return size;
+            }
+        };
+    }
+
+    public static JLabel createHeaderBadge(String text, Color bg, Color fg) {
+        JLabel lbl = new JLabel(text, SwingConstants.CENTER) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(bg);
+                g2.fill(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), 12, 12));
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        lbl.setFont(new Font(FONT_FAMILY, Font.BOLD, 11));
+        lbl.setForeground(fg);
+        lbl.setOpaque(false);
+        lbl.setBorder(new EmptyBorder(4, 10, 4, 10));
+        return lbl;
+    }
+}
