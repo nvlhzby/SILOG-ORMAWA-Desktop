@@ -62,14 +62,39 @@ public class BarangLogistikDAO {
      * Mengambil daftar aset inventaris murni milik internal HIMA TI (KF-12).
      */
     public List<BarangLogistik> findInventarisMurni() throws SQLException {
+        return findByJenisAndInstansi("Internal", null);
+    }
+
+    /**
+     * Mengambil daftar barang berdasarkan jenis instansi ('Internal' / 'Eksternal')
+     * dan opsional filter id_instansi tertentu untuk form Transaksi Peminjaman.
+     */
+    public List<BarangLogistik> findByJenisAndInstansi(String jenisInstansi, Integer idInstansi) throws SQLException {
         List<BarangLogistik> list = new ArrayList<>();
-        String sql = BASE_SELECT + "WHERE i.jenis_instansi = 'Internal' ORDER BY b.kode_barang ASC";
+        StringBuilder sql = new StringBuilder(BASE_SELECT);
+        sql.append("WHERE 1=1 ");
+        boolean hasJenis = jenisInstansi != null && !jenisInstansi.isBlank() && !"Semua".equalsIgnoreCase(jenisInstansi);
+        if (hasJenis) {
+            sql.append("AND i.jenis_instansi = ? ");
+        }
+        if (idInstansi != null && idInstansi > 0) {
+            sql.append("AND b.id_instansi = ? ");
+        }
+        sql.append("ORDER BY b.kode_barang ASC");
 
         try (Connection conn = DatabaseConfig.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                list.add(mapRow(rs));
+             PreparedStatement ps = conn.prepareStatement(sql.toString())) {
+            int idx = 1;
+            if (hasJenis) {
+                ps.setString(idx++, jenisInstansi);
+            }
+            if (idInstansi != null && idInstansi > 0) {
+                ps.setInt(idx, idInstansi);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
             }
         }
         return list;

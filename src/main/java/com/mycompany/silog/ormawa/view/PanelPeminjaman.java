@@ -1,14 +1,17 @@
 package com.mycompany.silog.ormawa.view;
 
 import com.mycompany.silog.ormawa.dao.BarangLogistikDAO;
+import com.mycompany.silog.ormawa.dao.InstansiMitraDAO;
 import com.mycompany.silog.ormawa.dao.SirkulasiDAO;
 import com.mycompany.silog.ormawa.model.BarangLogistik;
+import com.mycompany.silog.ormawa.model.InstansiMitra;
 import com.mycompany.silog.ormawa.model.SirkulasiDetail;
 import com.mycompany.silog.ormawa.model.SirkulasiLogistik;
 import com.mycompany.silog.ormawa.util.SessionManager;
 import com.mycompany.silog.ormawa.util.UITheme;
 import com.mycompany.silog.ormawa.util.ValidationUtil;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -33,21 +36,31 @@ import javax.swing.table.DefaultTableModel;
  * Modul Transaksi Master-Detail Peminjaman / Sirkulasi Logistik (KF-08, KF-09, KNF-04).
  * Menyimpan header (sirkulasi_logistik), detail (sirkulasi_detail), serta pengurangan
  * stok (barang_logistik) sekaligus menggunakan transaksi commit & rollback.
+ *
+ * Mendukung pemilahan otomatis berdasarkan jenis sirkulasi:
+ * - Pakai Internal : aset milik internal HIMA TI untuk kegiatan internal.
+ * - Pinjam Masuk   : HIMA TI meminjam barang dari instansi eksternal (TU, Lab, Fakultas, dll.).
+ * - Pinjam Keluar  : instansi/organisasi lain meminjam aset milik internal HIMA TI.
  */
 public class PanelPeminjaman extends JPanel {
 
     private final BarangLogistikDAO barangDAO = new BarangLogistikDAO();
+    private final InstansiMitraDAO instansiDAO = new InstansiMitraDAO();
     private final SirkulasiDAO sirkulasiDAO = new SirkulasiDAO();
 
     // Header Fields
     private JTextField txtKodeTransaksi;
     private JComboBox<String> cmbJenisSirkulasi;
+    private JLabel lblKetJenis;
     private JTextField txtNamaEvent;
     private JTextField txtTglPinjam;
     private JTextField txtBatasKembali;
     private JTextField txtPetugas;
 
     // Add-Item Fields
+    private JLabel lblInstansiFilter;
+    private JComboBox<InstansiMitra> cmbFilterInstansi;
+    private JButton btnTambahBarangCepat;
     private JComboBox<BarangLogistik> cmbBarang;
     private JLabel lblInfoStok;
     private JTextField txtJumlahUnit;
@@ -58,6 +71,9 @@ public class PanelPeminjaman extends JPanel {
     private DefaultTableModel detailModel;
     private final List<SirkulasiDetail> keranjang = new ArrayList<>();
     private JLabel lblRingkasanTotal;
+
+    private String lastJenisSirkulasi = "Pakai Internal";
+    private boolean updatingCombos = false;
 
     public PanelPeminjaman() {
         initComponents();
@@ -100,6 +116,7 @@ public class PanelPeminjaman extends JPanel {
         tableDetail.getColumnModel().getColumn(1).setPreferredWidth(100);
         tableDetail.getColumnModel().getColumn(2).setPreferredWidth(230);
         tableDetail.getColumnModel().getColumn(4).setPreferredWidth(100);
+        tableDetail.getColumnModel().getColumn(5).setMinWidth(105);
         tableDetail.getColumnModel().getColumn(5).setCellRenderer(new UITheme.BadgeCellRenderer());
 
         // Footer Kalkulasi Total & Tombol Simpan Transaksi
@@ -141,7 +158,7 @@ public class PanelPeminjaman extends JPanel {
         form.setOpaque(false);
         GridBagConstraints g = new GridBagConstraints();
         g.fill = GridBagConstraints.HORIZONTAL;
-        g.insets = new Insets(4, 4, 4, 4);
+        g.insets = new Insets(3, 4, 3, 4);
 
         // Row 0: Kode Transaksi & Jenis Sirkulasi
         g.gridx = 0; g.gridy = 0; g.weightx = 0.5;
@@ -156,24 +173,33 @@ public class PanelPeminjaman extends JPanel {
 
         g.gridx = 1;
         cmbJenisSirkulasi = new JComboBox<>(new String[]{"Pakai Internal", "Pinjam Masuk", "Pinjam Keluar"});
+        cmbJenisSirkulasi.addActionListener(e -> onJenisSirkulasiChanged());
         form.add(cmbJenisSirkulasi, g);
 
-        // Row 2: Nama Event
-        g.gridx = 0; g.gridy = 2; g.gridwidth = 2;
+        // Keterangan dinamis jenis sirkulasi
+        g.gridx = 0; g.gridy = 2; g.gridwidth = 2; g.insets = new Insets(0, 4, 6, 4);
+        lblKetJenis = new JLabel("Mode: Pemakaian aset inventaris milik internal HIMA TI.");
+        lblKetJenis.setFont(UITheme.FONT_SMALL);
+        lblKetJenis.setForeground(UITheme.PRIMARY_DARK);
+        form.add(lblKetJenis, g);
+
+        // Row 3: Nama Event
+        g.insets = new Insets(3, 4, 3, 4);
+        g.gridx = 0; g.gridy = 3; g.gridwidth = 2;
         form.add(UITheme.createFieldLabel("Nama Event / Kepanitiaan *"), g);
-        g.gridy = 3;
+        g.gridy = 4;
         txtNamaEvent = new JTextField();
         txtNamaEvent.putClientProperty("JTextField.placeholderText", "Misal: Seminar Nasional IT Fest 2026");
         form.add(txtNamaEvent, g);
 
-        // Row 4: Tgl Pinjam & Batas Kembali
+        // Row 5: Tgl Pinjam & Batas Kembali
         g.gridwidth = 1;
-        g.gridx = 0; g.gridy = 4;
+        g.gridx = 0; g.gridy = 5;
         form.add(UITheme.createFieldLabel("Tanggal Pinjam * (YYYY-MM-DD)"), g);
         g.gridx = 1;
         form.add(UITheme.createFieldLabel("Batas Kembali (YYYY-MM-DD)"), g);
 
-        g.gridx = 0; g.gridy = 5;
+        g.gridx = 0; g.gridy = 6;
         txtTglPinjam = new JTextField();
         form.add(txtTglPinjam, g);
 
@@ -181,10 +207,10 @@ public class PanelPeminjaman extends JPanel {
         txtBatasKembali = new JTextField();
         form.add(txtBatasKembali, g);
 
-        // Row 6: Petugas aktif
-        g.gridx = 0; g.gridy = 6; g.gridwidth = 2;
+        // Row 7: Petugas aktif
+        g.gridx = 0; g.gridy = 7; g.gridwidth = 2;
         form.add(UITheme.createFieldLabel("Petugas Pencatat"), g);
-        g.gridy = 7;
+        g.gridy = 8;
         txtPetugas = new JTextField();
         txtPetugas.setEditable(false);
         txtPetugas.setEnabled(false);
@@ -197,35 +223,66 @@ public class PanelPeminjaman extends JPanel {
     private JPanel buildAddItemCard() {
         JPanel card = UITheme.createCardPanel(16);
         card.setLayout(new BorderLayout(0, 10));
-        card.add(UITheme.createSectionTitle("2. Tambah Rincian Barang"), BorderLayout.NORTH);
+
+        JPanel cardTop = new JPanel(new BorderLayout(8, 0));
+        cardTop.setOpaque(false);
+        cardTop.add(UITheme.createSectionTitle("2. Tambah Rincian Barang"), BorderLayout.WEST);
+
+        btnTambahBarangCepat = UITheme.createStyledButton("+ Barang Baru",
+                new Color(239, 246, 255), UITheme.PRIMARY_DARK, new Color(191, 219, 254));
+        btnTambahBarangCepat.setFont(UITheme.FONT_SMALL);
+        btnTambahBarangCepat.addActionListener(e -> bukaDialogTambahBarangCepat());
+        cardTop.add(btnTambahBarangCepat, BorderLayout.EAST);
+
+        card.add(cardTop, BorderLayout.NORTH);
 
         JPanel form = new JPanel(new GridBagLayout());
         form.setOpaque(false);
         GridBagConstraints g = new GridBagConstraints();
         g.fill = GridBagConstraints.HORIZONTAL;
-        g.insets = new Insets(4, 4, 4, 4);
+        g.insets = new Insets(3, 4, 3, 4);
 
+        // Filter Instansi Pemilik (otomatis menyesuaikan Jenis Sirkulasi)
         g.gridx = 0; g.gridy = 0; g.gridwidth = 2; g.weightx = 1.0;
-        form.add(UITheme.createFieldLabel("Pilih Barang Logistik *"), g);
+        lblInstansiFilter = UITheme.createFieldLabel("Filter Instansi Pemilik (Internal HIMA TI)");
+        form.add(lblInstansiFilter, g);
 
         g.gridy = 1;
+        cmbFilterInstansi = new JComboBox<>();
+        cmbFilterInstansi.addActionListener(e -> {
+            if (!updatingCombos) {
+                loadBarangCombo(null);
+            }
+        });
+        form.add(cmbFilterInstansi, g);
+
+        // Pilihan Barang Logistik terfilter
+        g.gridy = 2;
+        form.add(UITheme.createFieldLabel("Pilih Barang Logistik *"), g);
+
+        g.gridy = 3;
         cmbBarang = new JComboBox<>();
-        cmbBarang.addActionListener(e -> updateInfoBarangTerpilih());
+        cmbBarang.addActionListener(e -> {
+            if (!updatingCombos) {
+                updateInfoBarangTerpilih();
+            }
+        });
         form.add(cmbBarang, g);
 
-        g.gridy = 2;
+        g.gridy = 4; g.insets = new Insets(2, 4, 6, 4);
         lblInfoStok = new JLabel("Info: Pilih barang untuk melihat pemilik dan ketersediaan stok.");
         lblInfoStok.setFont(UITheme.FONT_SMALL);
         lblInfoStok.setForeground(UITheme.TEXT_SECONDARY);
         form.add(lblInfoStok, g);
 
+        g.insets = new Insets(3, 4, 3, 4);
         g.gridwidth = 1;
-        g.gridx = 0; g.gridy = 3; g.weightx = 0.45;
+        g.gridx = 0; g.gridy = 5; g.weightx = 0.45;
         form.add(UITheme.createFieldLabel("Jumlah Unit * (minimal 1)"), g);
         g.gridx = 1; g.weightx = 0.55;
         form.add(UITheme.createFieldLabel("Kondisi Fisik Awal *"), g);
 
-        g.gridx = 0; g.gridy = 4;
+        g.gridx = 0; g.gridy = 6;
         txtJumlahUnit = new JTextField("1");
         form.add(txtJumlahUnit, g);
 
@@ -233,20 +290,97 @@ public class PanelPeminjaman extends JPanel {
         cmbKondisiAwal = new JComboBox<>(new String[]{"Baik", "Rusak Ringan"});
         form.add(cmbKondisiAwal, g);
 
-        g.gridx = 0; g.gridy = 5; g.gridwidth = 2; g.insets = new Insets(14, 4, 4, 4);
+        g.gridx = 0; g.gridy = 7; g.gridwidth = 2; g.insets = new Insets(12, 4, 4, 4);
         JButton btnTambah = UITheme.createSuccessButton("+ Tambah Barang ke Rincian");
         btnTambah.addActionListener(e -> tambahKeRincian());
         form.add(btnTambah, g);
 
-        g.gridy = 6; g.weighty = 1.0; g.fill = GridBagConstraints.BOTH;
+        g.gridy = 8; g.weighty = 1.0; g.fill = GridBagConstraints.BOTH;
         form.add(new JPanel() {{ setOpaque(false); }}, g);
 
         card.add(form, BorderLayout.CENTER);
         return card;
     }
 
+    /**
+     * Menentukan jenis instansi pemilik barang berdasarkan jenis sirkulasi:
+     * - Pinjam Masuk  -> 'Eksternal' (HIMA TI meminjam dari instansi luar)
+     * - Lainnya       -> 'Internal'  (aset milik internal HIMA TI)
+     */
+    private String resolveJenisInstansiTarget() {
+        String jenis = cmbJenisSirkulasi.getSelectedItem() != null
+                ? cmbJenisSirkulasi.getSelectedItem().toString() : "Pakai Internal";
+        return "Pinjam Masuk".equalsIgnoreCase(jenis) ? "Eksternal" : "Internal";
+    }
+
+    private void onJenisSirkulasiChanged() {
+        if (updatingCombos) return;
+
+        String selectedJenis = cmbJenisSirkulasi.getSelectedItem() != null
+                ? cmbJenisSirkulasi.getSelectedItem().toString() : "Pakai Internal";
+        boolean prevWasEksternal = "Pinjam Masuk".equalsIgnoreCase(lastJenisSirkulasi);
+        boolean nowIsEksternal = "Pinjam Masuk".equalsIgnoreCase(selectedJenis);
+
+        if (!keranjang.isEmpty() && prevWasEksternal != nowIsEksternal) {
+            boolean ok = ValidationUtil.showConfirm(this, "Ubah Jenis Sirkulasi?",
+                    "Mengubah jenis sirkulasi antara Internal dan Pinjam Masuk (Eksternal) akan mengosongkan daftar rincian barang saat ini.\nLanjutkan?");
+            if (!ok) {
+                updatingCombos = true;
+                cmbJenisSirkulasi.setSelectedItem(lastJenisSirkulasi);
+                updatingCombos = false;
+                return;
+            }
+            keranjang.clear();
+            refreshKeranjangTable();
+        }
+
+        lastJenisSirkulasi = selectedJenis;
+        applyJenisSirkulasiMode();
+        loadInstansiAndBarang(null);
+    }
+
+    private void applyJenisSirkulasiMode() {
+        String jenis = cmbJenisSirkulasi.getSelectedItem() != null
+                ? cmbJenisSirkulasi.getSelectedItem().toString() : "Pakai Internal";
+
+        switch (jenis) {
+            case "Pinjam Masuk" -> {
+                lblKetJenis.setText("Mode Pinjam Masuk: HIMA TI meminjam barang dari instansi eksternal.");
+                lblKetJenis.setForeground(UITheme.WARNING);
+                lblInstansiFilter.setText("Asal Instansi Pemberi Pinjaman (Eksternal)");
+                txtNamaEvent.putClientProperty("JTextField.placeholderText",
+                        "Misal: Workshop Robotika HIMA TI 2026");
+                btnTambahBarangCepat.setText("+ Barang Eksternal");
+            }
+            case "Pinjam Keluar" -> {
+                lblKetJenis.setText("Mode Pinjam Keluar: Instansi/organisasi lain meminjam aset HIMA TI.");
+                lblKetJenis.setForeground(UITheme.DANGER);
+                lblInstansiFilter.setText("Filter Unit Pemilik Aset (Internal HIMA TI)");
+                txtNamaEvent.putClientProperty("JTextField.placeholderText",
+                        "Misal: Seminar Nasional — Peminjam: BEM FKOM");
+                btnTambahBarangCepat.setText("+ Barang Internal");
+            }
+            default -> {
+                lblKetJenis.setText("Mode Pakai Internal: Pemakaian aset inventaris milik internal HIMA TI.");
+                lblKetJenis.setForeground(UITheme.PRIMARY_DARK);
+                lblInstansiFilter.setText("Filter Unit Pemilik Aset (Internal HIMA TI)");
+                txtNamaEvent.putClientProperty("JTextField.placeholderText",
+                        "Misal: Musyawarah Mahasiswa HIMA TI 2026");
+                btnTambahBarangCepat.setText("+ Barang Internal");
+            }
+        }
+
+        // Hak akses pendaftaran barang baru hanya untuk Admin (KF-02)
+        boolean isAdmin = SessionManager.isAdmin();
+        btnTambahBarangCepat.setEnabled(isAdmin);
+        btnTambahBarangCepat.setToolTipText(isAdmin
+                ? "Daftarkan barang baru langsung ke Master Barang Logistik"
+                : "Hanya Admin (Pengurus Inti) yang dapat mendaftarkan master barang baru");
+    }
+
     public void refreshData() {
-        loadBarangCombo();
+        applyJenisSirkulasiMode();
+        loadInstansiAndBarang(null);
         if (txtTglPinjam.getText().isBlank()) {
             txtTglPinjam.setText(LocalDate.now().toString());
         }
@@ -275,24 +409,79 @@ public class PanelPeminjaman extends JPanel {
         }
     }
 
-    private void loadBarangCombo() {
-        cmbBarang.removeAllItems();
+    private void loadInstansiAndBarang(String selectKodeBarang) {
+        updatingCombos = true;
         try {
-            List<BarangLogistik> list = barangDAO.findAll("", null, null);
+            String targetJenis = resolveJenisInstansiTarget();
+            cmbFilterInstansi.removeAllItems();
+            String labelSemua = "Eksternal".equalsIgnoreCase(targetJenis)
+                    ? "Semua Instansi Eksternal"
+                    : "Semua Unit Internal (HIMA TI)";
+            cmbFilterInstansi.addItem(new InstansiMitra(0, labelSemua, "", ""));
+
+            for (InstansiMitra inst : instansiDAO.findAll("", targetJenis)) {
+                cmbFilterInstansi.addItem(inst);
+            }
+            cmbFilterInstansi.setSelectedIndex(0);
+        } catch (SQLException ex) {
+            ValidationUtil.showError(this, "Kesalahan Database",
+                    "Gagal memuat daftar instansi: " + ex.getMessage());
+        } finally {
+            updatingCombos = false;
+        }
+        loadBarangCombo(selectKodeBarang);
+    }
+
+    private void loadBarangCombo(String selectKodeBarang) {
+        updatingCombos = true;
+        try {
+            cmbBarang.removeAllItems();
+            String targetJenis = resolveJenisInstansiTarget();
+            InstansiMitra selectedInst = (InstansiMitra) cmbFilterInstansi.getSelectedItem();
+            Integer instId = (selectedInst != null && selectedInst.getIdInstansi() > 0)
+                    ? selectedInst.getIdInstansi() : null;
+
+            List<BarangLogistik> list = barangDAO.findByJenisAndInstansi(targetJenis, instId);
             for (BarangLogistik b : list) {
                 cmbBarang.addItem(b);
+                if (selectKodeBarang != null && selectKodeBarang.equalsIgnoreCase(b.getKodeBarang())) {
+                    cmbBarang.setSelectedItem(b);
+                }
             }
-            updateInfoBarangTerpilih();
         } catch (SQLException ex) {
             ValidationUtil.showError(this, "Kesalahan Database",
                     "Gagal memuat daftar barang: " + ex.getMessage());
+        } finally {
+            updatingCombos = false;
+        }
+        updateInfoBarangTerpilih();
+    }
+
+    private void bukaDialogTambahBarangCepat() {
+        String targetJenis = resolveJenisInstansiTarget();
+        InstansiMitra selectedInst = (InstansiMitra) cmbFilterInstansi.getSelectedItem();
+        Integer preselectId = (selectedInst != null && selectedInst.getIdInstansi() > 0)
+                ? selectedInst.getIdInstansi() : null;
+
+        DialogTambahBarangCepat dlg = new DialogTambahBarangCepat(
+                SwingUtilities.getWindowAncestor(this), targetJenis, preselectId);
+        dlg.setVisible(true);
+
+        BarangLogistik created = dlg.getCreatedBarang();
+        if (created != null) {
+            // Pilih instansi pemilik barang baru atau tampilkan semua, lalu auto-pilih barangnya
+            loadInstansiAndBarang(created.getKodeBarang());
         }
     }
 
     private void updateInfoBarangTerpilih() {
         BarangLogistik b = (BarangLogistik) cmbBarang.getSelectedItem();
         if (b == null) {
-            lblInfoStok.setText("Belum ada data barang logistik.");
+            String targetJenis = resolveJenisInstansiTarget();
+            lblInfoStok.setText("<html>Belum ada barang " + targetJenis + " terdaftar pada filter ini.<br>"
+                    + (SessionManager.isAdmin()
+                    ? "Klik tombol '+ Barang " + targetJenis + "' di kanan atas untuk mendaftarkan."
+                    : "Hubungi Admin (Pengurus Inti) untuk mendaftarkan barang baru.") + "</html>");
             return;
         }
         int sudahDiKeranjang = getJumlahDiKeranjang(b.getKodeBarang());
@@ -312,7 +501,8 @@ public class PanelPeminjaman extends JPanel {
     private void tambahKeRincian() {
         BarangLogistik selected = (BarangLogistik) cmbBarang.getSelectedItem();
         if (selected == null) {
-            ValidationUtil.showWarning(this, "Barang Kosong", "Pilih barang logistik terlebih dahulu.");
+            ValidationUtil.showWarning(this, "Barang Kosong",
+                    "Belum ada barang yang dipilih pada instansi/jenis sirkulasi ini.");
             return;
         }
         Integer qty = ValidationUtil.parseIntegerMin(this, txtJumlahUnit.getText(), "Jumlah Unit", 1);
@@ -331,7 +521,6 @@ public class PanelPeminjaman extends JPanel {
         }
 
         String kondisiAwal = cmbKondisiAwal.getSelectedItem().toString();
-        // Gabungkan jika barang dan kondisi awal sudah ada di keranjang
         boolean merged = false;
         for (SirkulasiDetail d : keranjang) {
             if (d.getKodeBarang().equals(selected.getKodeBarang())
@@ -443,17 +632,20 @@ public class PanelPeminjaman extends JPanel {
         } catch (SQLException ex) {
             ValidationUtil.showError(this, "Transaksi Dibatalkan (Rollback)",
                     "Gagal menyimpan transaksi sirkulasi. Seluruh perubahan dibatalkan secara otomatis:\n" + ex.getMessage());
-            loadBarangCombo();
+            loadBarangCombo(null);
         }
     }
 
     private void resetForm() {
+        updatingCombos = true;
         txtNamaEvent.setText("");
         cmbJenisSirkulasi.setSelectedIndex(0);
+        lastJenisSirkulasi = "Pakai Internal";
         txtTglPinjam.setText(LocalDate.now().toString());
         txtBatasKembali.setText(LocalDate.now().plusDays(3).toString());
         txtJumlahUnit.setText("1");
         cmbKondisiAwal.setSelectedIndex(0);
+        updatingCombos = false;
         keranjang.clear();
         refreshKeranjangTable();
         refreshData();
