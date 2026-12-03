@@ -11,9 +11,15 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Image;
 import java.awt.Insets;
 import java.awt.RenderingHints;
 import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import javax.imageio.ImageIO;
 import javax.swing.BorderFactory;
 import javax.swing.Icon;
 import javax.swing.JButton;
@@ -326,10 +332,109 @@ public final class UITheme {
         }
     }
 
+    private static final String[] LOGO_RESOURCE_PATHS = {
+        "/images/logo-hima.png",
+        "/images/logo-hima.jpg",
+        "/images/logo-hima.jpeg"
+    };
+
+    private static final String[] LOGO_FILE_PATHS = {
+        "src/main/resources/images/logo-hima.png",
+        "src/main/resources/images/logo-hima.jpg",
+        "images/logo-hima.png",
+        "images/logo-hima.jpg"
+    };
+
     /**
-     * Ikon vektor geometris sederhana untuk logo SILOG-ORMAWA.
+     * Memuat gambar logo HIMA TI dari classpath (/images/logo-hima.png) atau
+     * folder proyek. Mengembalikan null jika berkas logo belum ditambahkan.
+     */
+    public static BufferedImage loadHimaLogo() {
+        for (String resPath : LOGO_RESOURCE_PATHS) {
+            try (InputStream in = UITheme.class.getResourceAsStream(resPath)) {
+                if (in != null) {
+                    BufferedImage img = ImageIO.read(in);
+                    if (img != null) {
+                        return img;
+                    }
+                }
+            } catch (IOException ignored) {
+            }
+        }
+        for (String filePath : LOGO_FILE_PATHS) {
+            File f = new File(filePath);
+            if (f.exists() && f.isFile()) {
+                try {
+                    BufferedImage img = ImageIO.read(f);
+                    if (img != null) {
+                        return img;
+                    }
+                } catch (IOException ignored) {
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Mengembalikan ikon jendela (title bar & taskbar) jika logo HIMA tersedia.
+     */
+    public static Image getAppWindowIcon() {
+        BufferedImage logo = loadHimaLogo();
+        if (logo == null) {
+            return null;
+        }
+        return scaleImageSmooth(logo, 64, 64);
+    }
+
+    private static BufferedImage scaleImageSmooth(BufferedImage src, int targetW, int targetH) {
+        double scale = Math.min((double) targetW / src.getWidth(), (double) targetH / src.getHeight());
+        int w = Math.max(1, (int) Math.round(src.getWidth() * scale));
+        int h = Math.max(1, (int) Math.round(src.getHeight() * scale));
+        BufferedImage dst = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g2 = dst.createGraphics();
+        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g2.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g2.drawImage(src, 0, 0, w, h, null);
+        g2.dispose();
+        return dst;
+    }
+
+    /**
+     * Ikon brand SILOG-ORMAWA: otomatis menampilkan logo HIMA TI jika file
+     * src/main/resources/images/logo-hima.png tersedia, atau fallback ke ikon vektor bawaan.
      */
     public static Icon createBrandIcon(int size, Color bgColor, Color strokeColor) {
+        BufferedImage logoImg = loadHimaLogo();
+        if (logoImg != null) {
+            int pad = Math.max(4, size / 10);
+            BufferedImage scaled = scaleImageSmooth(logoImg, size - (pad * 2), size - (pad * 2));
+            return new Icon() {
+                @Override
+                public void paintIcon(Component c, Graphics g, int x, int y) {
+                    Graphics2D g2 = (Graphics2D) g.create();
+                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                    g2.setColor(new Color(255, 255, 255, 235));
+                    g2.fill(new RoundRectangle2D.Double(x, y, size, size, size * 0.26, size * 0.26));
+                    int imgX = x + (size - scaled.getWidth()) / 2;
+                    int imgY = y + (size - scaled.getHeight()) / 2;
+                    g2.drawImage(scaled, imgX, imgY, null);
+                    g2.dispose();
+                }
+
+                @Override
+                public int getIconWidth() {
+                    return size;
+                }
+
+                @Override
+                public int getIconHeight() {
+                    return size;
+                }
+            };
+        }
+
         return new Icon() {
             @Override
             public void paintIcon(Component c, Graphics g, int x, int y) {

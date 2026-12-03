@@ -74,6 +74,10 @@ public class FormUtama extends JFrame {
         setMinimumSize(new Dimension(1180, 720));
         setSize(1280, 780);
         setLocationRelativeTo(null);
+        java.awt.Image appIcon = UITheme.getAppWindowIcon();
+        if (appIcon != null) {
+            setIconImage(appIcon);
+        }
 
         initComponents();
         applyRolePermissions();

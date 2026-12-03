@@ -49,6 +49,10 @@ public class FormLogin extends JFrame {
         setResizable(false);
         setSize(860, 520);
         setLocationRelativeTo(null);
+        java.awt.Image appIcon = UITheme.getAppWindowIcon();
+        if (appIcon != null) {
+            setIconImage(appIcon);
+        }
 
         initComponents();
         checkDbStatus();

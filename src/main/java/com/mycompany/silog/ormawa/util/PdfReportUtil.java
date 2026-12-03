@@ -4,6 +4,7 @@ import com.lowagie.text.Document;
 import com.lowagie.text.DocumentException;
 import com.lowagie.text.Element;
 import com.lowagie.text.Font;
+import com.lowagie.text.Image;
 import com.lowagie.text.PageSize;
 import com.lowagie.text.Paragraph;
 import com.lowagie.text.Phrase;
@@ -15,12 +16,15 @@ import com.mycompany.silog.ormawa.model.BarangLogistik;
 import com.mycompany.silog.ormawa.model.SirkulasiDetail;
 import com.mycompany.silog.ormawa.model.SirkulasiLogistik;
 import java.awt.Color;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import javax.imageio.ImageIO;
 
 /**
  * Generator laporan PDF untuk KF-11 (Bukti Sirkulasi LPJ),
@@ -222,17 +226,50 @@ public final class PdfReportUtil {
     }
 
     private static void addKopSurat(Document doc, String judulDokumen) throws DocumentException {
-        Paragraph org = new Paragraph("HIMPUNAN MAHASISWA TEKNIK INFORMATIKA (HIMA TI)", FONT_KOP_TITLE);
-        org.setAlignment(Element.ALIGN_CENTER);
-        doc.add(org);
+        BufferedImage logoBuf = UITheme.loadHimaLogo();
+        if (logoBuf != null) {
+            try {
+                ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                ImageIO.write(logoBuf, "png", baos);
+                Image pdfLogo = Image.getInstance(baos.toByteArray());
+                pdfLogo.scaleToFit(46, 46);
 
-        Paragraph fak = new Paragraph(
-                "FAKULTAS ILMU KOMPUTER — UNIVERSITAS KUNINGAN\n"
-                + "Kampus 2 Jl. Pramuka No. 67, Purwawinangun, Kabupaten Kuningan, Jawa Barat",
-                FONT_KOP_SUB);
-        fak.setAlignment(Element.ALIGN_CENTER);
-        fak.setSpacingAfter(8);
-        doc.add(fak);
+                PdfPTable kop = new PdfPTable(3);
+                kop.setWidthPercentage(100);
+                kop.setWidths(new float[]{12f, 76f, 12f});
+                kop.setSpacingAfter(6);
+
+                PdfPCell logoCell = new PdfPCell(pdfLogo);
+                logoCell.setBorder(Rectangle.NO_BORDER);
+                logoCell.setHorizontalAlignment(Element.ALIGN_CENTER);
+                logoCell.setVerticalAlignment(Element.ALIGN_MIDDLE);
+                kop.addCell(logoCell);
+
+                PdfPCell textCell = new PdfPCell();
+                textCell.setBorder(Rectangle.NO_BORDER);
+                textCell.setVerticalAlignment(Element.ALIGN_MIDDLE);
+                Paragraph org = new Paragraph("HIMPUNAN MAHASISWA TEKNIK INFORMATIKA (HIMA TI)", FONT_KOP_TITLE);
+                org.setAlignment(Element.ALIGN_CENTER);
+                Paragraph fak = new Paragraph(
+                        "FAKULTAS ILMU KOMPUTER — UNIVERSITAS KUNINGAN\n"
+                        + "Kampus 2 Jl. Pramuka No. 67, Purwawinangun, Kabupaten Kuningan, Jawa Barat",
+                        FONT_KOP_SUB);
+                fak.setAlignment(Element.ALIGN_CENTER);
+                textCell.addElement(org);
+                textCell.addElement(fak);
+                kop.addCell(textCell);
+
+                PdfPCell spacer = new PdfPCell(new Phrase(""));
+                spacer.setBorder(Rectangle.NO_BORDER);
+                kop.addCell(spacer);
+
+                doc.add(kop);
+            } catch (IOException ex) {
+                addKopTextOnly(doc);
+            }
+        } else {
+            addKopTextOnly(doc);
+        }
 
         PdfPTable line = new PdfPTable(1);
         line.setWidthPercentage(100);
@@ -249,6 +286,20 @@ public final class PdfReportUtil {
         title.setAlignment(Element.ALIGN_CENTER);
         title.setSpacingAfter(12);
         doc.add(title);
+    }
+
+    private static void addKopTextOnly(Document doc) throws DocumentException {
+        Paragraph org = new Paragraph("HIMPUNAN MAHASISWA TEKNIK INFORMATIKA (HIMA TI)", FONT_KOP_TITLE);
+        org.setAlignment(Element.ALIGN_CENTER);
+        doc.add(org);
+
+        Paragraph fak = new Paragraph(
+                "FAKULTAS ILMU KOMPUTER — UNIVERSITAS KUNINGAN\n"
+                + "Kampus 2 Jl. Pramuka No. 67, Purwawinangun, Kabupaten Kuningan, Jawa Barat",
+                FONT_KOP_SUB);
+        fak.setAlignment(Element.ALIGN_CENTER);
+        fak.setSpacingAfter(8);
+        doc.add(fak);
     }
 
     private static void addMetaRow(PdfPTable table, String k1, String v1, String k2, String v2) {
