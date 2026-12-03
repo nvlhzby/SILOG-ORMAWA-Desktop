@@ -387,16 +387,43 @@ public final class UITheme {
         return scaleImageSmooth(logo, 64, 64);
     }
 
+    /**
+     * Multi-step progressive downscaling agar pengecilan gambar resolusi tinggi
+     * di Java2D tetap halus dan tajam (tidak pecah/aliasing).
+     */
     private static BufferedImage scaleImageSmooth(BufferedImage src, int targetW, int targetH) {
         double scale = Math.min((double) targetW / src.getWidth(), (double) targetH / src.getHeight());
-        int w = Math.max(1, (int) Math.round(src.getWidth() * scale));
-        int h = Math.max(1, (int) Math.round(src.getHeight() * scale));
-        BufferedImage dst = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        int finalW = Math.max(1, (int) Math.round(src.getWidth() * scale));
+        int finalH = Math.max(1, (int) Math.round(src.getHeight() * scale));
+
+        BufferedImage current = src;
+        int curW = src.getWidth();
+        int curH = src.getHeight();
+
+        // Perkecil bertahap maksimal 50% per langkah hingga mendekati ukuran akhir
+        while (curW / 2 >= finalW && curH / 2 >= finalH) {
+            curW = Math.max(finalW, curW / 2);
+            curH = Math.max(finalH, curH / 2);
+            BufferedImage step = new BufferedImage(curW, curH, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g2 = step.createGraphics();
+            g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g2.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.drawImage(current, 0, 0, curW, curH, null);
+            g2.dispose();
+            current = step;
+        }
+
+        if (curW == finalW && curH == finalH) {
+            return current;
+        }
+
+        BufferedImage dst = new BufferedImage(finalW, finalH, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g2 = dst.createGraphics();
         g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
         g2.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g2.drawImage(src, 0, 0, w, h, null);
+        g2.drawImage(current, 0, 0, finalW, finalH, null);
         g2.dispose();
         return dst;
     }
@@ -404,22 +431,30 @@ public final class UITheme {
     /**
      * Ikon brand SILOG-ORMAWA: otomatis menampilkan logo HIMA TI jika file
      * src/main/resources/images/logo-hima.png tersedia, atau fallback ke ikon vektor bawaan.
+     * Dirender pada resolusi 2x agar tetap tajam pada layar Windows HiDPI.
      */
     public static Icon createBrandIcon(int size, Color bgColor, Color strokeColor) {
         BufferedImage logoImg = loadHimaLogo();
         if (logoImg != null) {
-            int pad = Math.max(4, size / 10);
-            BufferedImage scaled = scaleImageSmooth(logoImg, size - (pad * 2), size - (pad * 2));
+            int pad = Math.max(4, size / 12);
+            int maxLogical = size - (pad * 2);
+            double ratio = Math.min((double) maxLogical / logoImg.getWidth(), (double) maxLogical / logoImg.getHeight());
+            int drawW = Math.max(1, (int) Math.round(logoImg.getWidth() * ratio));
+            int drawH = Math.max(1, (int) Math.round(logoImg.getHeight() * ratio));
+            // Siapkan versi 2x HiDPI agar tajam saat digambar pada DPI 125%-200%
+            BufferedImage scaled2x = scaleImageSmooth(logoImg, drawW * 2, drawH * 2);
             return new Icon() {
                 @Override
                 public void paintIcon(Component c, Graphics g, int x, int y) {
                     Graphics2D g2 = (Graphics2D) g.create();
                     g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                    g2.setColor(new Color(255, 255, 255, 235));
-                    g2.fill(new RoundRectangle2D.Double(x, y, size, size, size * 0.26, size * 0.26));
-                    int imgX = x + (size - scaled.getWidth()) / 2;
-                    int imgY = y + (size - scaled.getHeight()) / 2;
-                    g2.drawImage(scaled, imgX, imgY, null);
+                    g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                    g2.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+                    g2.setColor(new Color(255, 255, 255, 240));
+                    g2.fill(new RoundRectangle2D.Double(x, y, size, size, size * 0.24, size * 0.24));
+                    int imgX = x + (size - drawW) / 2;
+                    int imgY = y + (size - drawH) / 2;
+                    g2.drawImage(scaled2x, imgX, imgY, drawW, drawH, null);
                     g2.dispose();
                 }
 

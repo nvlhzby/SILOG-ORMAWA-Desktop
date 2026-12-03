@@ -83,7 +83,7 @@ public class FormLogin extends JFrame {
         brandCenter.setOpaque(false);
         brandCenter.setLayout(new BoxLayout(brandCenter, BoxLayout.Y_AXIS));
 
-        JLabel logo = new JLabel(UITheme.createBrandIcon(56, new Color(255, 255, 255, 35), Color.WHITE));
+        JLabel logo = new JLabel(UITheme.createBrandIcon(78, new Color(255, 255, 255, 35), Color.WHITE));
         logo.setAlignmentX(LEFT_ALIGNMENT);
 
         JLabel title = new JLabel("SILOG-ORMAWA");
