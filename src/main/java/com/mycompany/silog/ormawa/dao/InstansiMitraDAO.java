@@ -48,6 +48,22 @@ public class InstansiMitraDAO {
         return list;
     }
 
+    public boolean existsByName(String namaInstansi, Integer excludeId) throws SQLException {
+        String sql = (excludeId == null)
+                ? "SELECT COUNT(*) FROM instansi_mitra WHERE LOWER(nama_instansi) = LOWER(?)"
+                : "SELECT COUNT(*) FROM instansi_mitra WHERE LOWER(nama_instansi) = LOWER(?) AND id_instansi <> ?";
+        try (Connection conn = DatabaseConfig.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, namaInstansi.trim());
+            if (excludeId != null) {
+                ps.setInt(2, excludeId);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getInt(1) > 0;
+            }
+        }
+    }
+
     public void insert(InstansiMitra instansi) throws SQLException {
         String sql = "INSERT INTO instansi_mitra (nama_instansi, jenis_instansi, kontak) VALUES (?, ?, ?)";
         try (Connection conn = DatabaseConfig.getConnection();

@@ -144,6 +144,7 @@ public class FormLogin extends JFrame {
         txtUsername = new JTextField();
         txtUsername.setPreferredSize(new Dimension(0, 38));
         txtUsername.putClientProperty("JTextField.placeholderText", "Masukkan username (misal: admin atau petugas)");
+        txtUsername.addActionListener(e -> txtPassword.requestFocusInWindow());
         g.gridy = row++; g.insets = new Insets(0, 0, 16, 0);
         centerForm.add(txtUsername, g);
 
@@ -214,7 +215,8 @@ public class FormLogin extends JFrame {
     private void checkDbStatus() {
         boolean ok = DatabaseConfig.testConnection();
         if (ok) {
-            lblDbStatus.setText("DB Terhubung: " + DatabaseConfig.getDatabaseInfo());
+            lblDbStatus.setText("Terhubung: " + DatabaseConfig.getDatabaseInfo().replaceAll("\\s*\\(user:.*\\)", ""));
+            lblDbStatus.setToolTipText(DatabaseConfig.getDatabaseInfo());
             lblDbStatus.setForeground(UITheme.SUCCESS);
         } else {
             lblDbStatus.setText("DB Terputus — pastikan MySQL XAMPP aktif");

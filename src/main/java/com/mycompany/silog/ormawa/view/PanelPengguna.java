@@ -144,14 +144,14 @@ public class PanelPengguna extends JPanel {
         JPanel tableCard = UITheme.createCardPanel(16);
         tableCard.setLayout(new BorderLayout(0, 12));
 
-        JPanel topBar = new JPanel(new BorderLayout(10, 0));
+        JPanel topBar = new JPanel(new BorderLayout(0, 8));
         topBar.setOpaque(false);
         lblTotal = UITheme.createSectionTitle("Daftar Pengguna Sistem");
-        topBar.add(lblTotal, BorderLayout.WEST);
+        topBar.add(lblTotal, BorderLayout.NORTH);
 
-        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         searchPanel.setOpaque(false);
-        txtCari = new JTextField(18);
+        txtCari = new JTextField(22);
         txtCari.putClientProperty("JTextField.placeholderText", "Cari username, nama, atau peran...");
         txtCari.addActionListener(e -> refreshData());
 
@@ -167,7 +167,7 @@ public class PanelPengguna extends JPanel {
         searchPanel.add(txtCari);
         searchPanel.add(btnCari);
         searchPanel.add(btnRefresh);
-        topBar.add(searchPanel, BorderLayout.EAST);
+        topBar.add(searchPanel, BorderLayout.SOUTH);
 
         tableModel = new DefaultTableModel(
                 new String[]{"ID", "Username", "Nama Lengkap", "Peran", "Status Hash Sandi"}, 0) {
@@ -179,9 +179,13 @@ public class PanelPengguna extends JPanel {
         table = new JTable(tableModel);
         UITheme.styleTable(table);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.getColumnModel().getColumn(0).setMaxWidth(65);
+        table.getColumnModel().getColumn(0).setMaxWidth(55);
+        table.getColumnModel().getColumn(1).setPreferredWidth(100);
+        table.getColumnModel().getColumn(2).setPreferredWidth(195);
         table.getColumnModel().getColumn(3).setCellRenderer(new UITheme.BadgeCellRenderer());
-        table.getColumnModel().getColumn(3).setPreferredWidth(100);
+        table.getColumnModel().getColumn(3).setMinWidth(90);
+        table.getColumnModel().getColumn(3).setPreferredWidth(95);
+        table.getColumnModel().getColumn(4).setPreferredWidth(175);
 
         table.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting() && table.getSelectedRow() >= 0) {
@@ -273,6 +277,15 @@ public class PanelPengguna extends JPanel {
         boolean changePass = !pass.isEmpty();
         if (changePass && !ValidationUtil.validatePasswordStrength(this, pass)) return;
 
+        String peranBaru = cmbPeran.getSelectedItem().toString();
+        boolean isSelf = SessionManager.isLoggedIn() && SessionManager.getCurrentUser().getIdPengguna() == id;
+        if (isSelf && !"Admin".equalsIgnoreCase(peranBaru)) {
+            ValidationUtil.showError(this, "Tidak Diizinkan",
+                    "Anda tidak dapat menurunkan peran akun Admin Anda sendiri yang sedang aktif.");
+            cmbPeran.setSelectedItem("Admin");
+            return;
+        }
+
         try {
             if (dao.existsByUsername(username, id)) {
                 ValidationUtil.showError(this, "Username Sudah Digunakan",
@@ -280,8 +293,12 @@ public class PanelPengguna extends JPanel {
                 return;
             }
             String hash = changePass ? PasswordUtil.hashSha256(pass) : null;
-            Pengguna p = new Pengguna(id, username.trim(), hash, nama.trim(), cmbPeran.getSelectedItem().toString());
+            Pengguna p = new Pengguna(id, username.trim(), hash, nama.trim(), peranBaru);
             dao.update(p, changePass);
+            if (isSelf) {
+                SessionManager.getCurrentUser().setUsername(p.getUsername());
+                SessionManager.getCurrentUser().setNamaLengkap(p.getNamaLengkap());
+            }
             ValidationUtil.showInfo(this, "Berhasil", "Data pengguna berhasil diperbarui.");
             resetForm();
             refreshData();

@@ -126,12 +126,13 @@ public final class UITheme {
         btn.setForeground(fg);
         btn.setFocusPainted(false);
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btn.setMargin(new Insets(8, 16, 8, 16));
         if (border != null) {
             btn.putClientProperty("JButton.buttonType", "roundRect");
             btn.setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createLineBorder(border, 1, true),
-                    new EmptyBorder(7, 15, 7, 15)));
+                    new EmptyBorder(7, 13, 7, 13)));
+        } else {
+            btn.setMargin(new Insets(7, 14, 7, 14));
         }
         return btn;
     }
@@ -197,14 +198,23 @@ public final class UITheme {
     }
 
     /**
-     * Membuat kartu ringkasan KPI untuk Dashboard / Laporan.
+     * Membuat kartu ringkasan KPI untuk Dashboard / Laporan dengan aksen warna yang
+     * mengikuti sudut membulat kartu secara presisi.
      */
     public static JPanel createStatCard(String title, JLabel valueLabel, String subtitle, Color accentColor) {
-        RoundedPanel card = new RoundedPanel(14, BG_CARD, BORDER_LIGHT);
+        JPanel card = new RoundedPanel(14, BG_CARD, BORDER_LIGHT) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(accentColor);
+                g2.fill(new RoundRectangle2D.Double(10, 12, 4, getHeight() - 24, 4, 4));
+                g2.dispose();
+            }
+        };
         card.setLayout(new BorderLayout(0, 6));
-        card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 4, 0, 0, accentColor),
-                new EmptyBorder(14, 16, 14, 16)));
+        card.setBorder(new EmptyBorder(14, 24, 14, 16));
 
         JLabel lblTitle = new JLabel(title);
         lblTitle.setFont(FONT_LABEL);
@@ -244,15 +254,15 @@ public final class UITheme {
                     g2.setFont(badgeFont);
                     FontMetrics fm = g2.getFontMetrics();
                     int textW = fm.stringWidth(text);
-                    int pillW = textW + 18;
+                    int pillW = Math.min(getWidth() - 12, textW + 14);
                     int pillH = 22;
-                    int x = 10;
+                    int x = 6;
                     int y = (getHeight() - pillH) / 2;
 
                     g2.setColor(colors[0]);
                     g2.fill(new RoundRectangle2D.Double(x, y, pillW, pillH, 11, 11));
                     g2.setColor(colors[1]);
-                    g2.drawString(text, x + 9, y + ((pillH - fm.getHeight()) / 2) + fm.getAscent());
+                    g2.drawString(text, x + 7, y + ((pillH - fm.getHeight()) / 2) + fm.getAscent());
                     g2.dispose();
                 }
             };

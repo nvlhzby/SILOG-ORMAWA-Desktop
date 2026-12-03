@@ -117,13 +117,15 @@ public class FormUtama extends JFrame {
 
     private JPanel buildSidebar() {
         JPanel sidebar = new JPanel(new BorderLayout());
-        sidebar.setPreferredSize(new Dimension(248, 0));
+        sidebar.setPreferredSize(new Dimension(256, 0));
         sidebar.setBackground(UITheme.BG_SIDEBAR);
 
         // Brand Header
-        JPanel brand = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 16));
+        JPanel brand = new JPanel(new BorderLayout(12, 0));
         brand.setBackground(UITheme.BG_SIDEBAR);
-        brand.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(30, 41, 59)));
+        brand.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(30, 41, 59)),
+                new EmptyBorder(16, 16, 16, 12)));
 
         JLabel iconLbl = new JLabel(UITheme.createBrandIcon(38, UITheme.PRIMARY, Color.WHITE));
         JPanel brandText = new JPanel();
@@ -134,14 +136,15 @@ public class FormUtama extends JFrame {
         appTitle.setFont(new Font(UITheme.FONT_FAMILY, Font.BOLD, 16));
         appTitle.setForeground(Color.WHITE);
 
-        JLabel appSub = new JLabel("Logistik HIMA TI UNIKU");
+        JLabel appSub = new JLabel("Logistik HIMA TI UNIKU  ");
         appSub.setFont(UITheme.FONT_SMALL);
         appSub.setForeground(UITheme.TEXT_MUTED);
 
         brandText.add(appTitle);
+        brandText.add(Box.createVerticalStrut(2));
         brandText.add(appSub);
-        brand.add(iconLbl);
-        brand.add(brandText);
+        brand.add(iconLbl, BorderLayout.WEST);
+        brand.add(brandText, BorderLayout.CENTER);
 
         // Navigation Menu List
         JPanel navList = new JPanel();
@@ -177,21 +180,19 @@ public class FormUtama extends JFrame {
                 new EmptyBorder(14, 14, 14, 14)));
 
         Pengguna user = SessionManager.getCurrentUser();
-        JPanel profileInfo = new JPanel();
+        JPanel profileInfo = new JPanel(new BorderLayout(0, 3));
         profileInfo.setOpaque(false);
-        profileInfo.setLayout(new BoxLayout(profileInfo, BoxLayout.Y_AXIS));
 
         JLabel lblNama = new JLabel(user != null ? user.getNamaLengkap() : "Pengguna");
         lblNama.setFont(UITheme.FONT_LABEL);
         lblNama.setForeground(Color.WHITE);
 
-        JLabel lblRole = new JLabel(user != null ? "Peran: " + user.getPeran() + " (@" + user.getUsername() + ")" : "-");
+        JLabel lblRole = new JLabel(user != null ? user.getPeran() + "  •  @" + user.getUsername() : "-");
         lblRole.setFont(UITheme.FONT_SMALL);
         lblRole.setForeground(UITheme.TEXT_MUTED);
 
-        profileInfo.add(lblNama);
-        profileInfo.add(Box.createVerticalStrut(2));
-        profileInfo.add(lblRole);
+        profileInfo.add(lblNama, BorderLayout.NORTH);
+        profileInfo.add(lblRole, BorderLayout.SOUTH);
 
         JButton btnLogout = UITheme.createStyledButton("Keluar (Logout)",
                 new Color(51, 65, 85), Color.WHITE, null);
@@ -207,7 +208,7 @@ public class FormUtama extends JFrame {
     }
 
     private JPanel buildTopHeader() {
-        JPanel header = new JPanel(new BorderLayout());
+        JPanel header = new JPanel(new BorderLayout(16, 0));
         header.setBackground(Color.WHITE);
         header.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(0, 0, 1, 0, UITheme.BORDER_LIGHT),
@@ -228,11 +229,11 @@ public class FormUtama extends JFrame {
         titleBox.add(lblPageTitle);
         titleBox.add(lblPageSubtitle);
 
-        JPanel rightBox = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        JPanel rightBox = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 4));
         rightBox.setOpaque(false);
 
         String tanggal = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, dd MMMM yyyy", Locale.forLanguageTag("id-ID")));
-        JLabel lblDate = new JLabel(tanggal);
+        JLabel lblDate = new JLabel(tanggal + "  ");
         lblDate.setFont(UITheme.FONT_SMALL);
         lblDate.setForeground(UITheme.TEXT_SECONDARY);
 
@@ -246,7 +247,7 @@ public class FormUtama extends JFrame {
         rightBox.add(lblDate);
         rightBox.add(rolePill);
 
-        header.add(titleBox, BorderLayout.WEST);
+        header.add(titleBox, BorderLayout.CENTER);
         header.add(rightBox, BorderLayout.EAST);
         return header;
     }
@@ -264,13 +265,16 @@ public class FormUtama extends JFrame {
         JButton btn = new JButton(text);
         btn.setHorizontalAlignment(SwingConstants.LEFT);
         btn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
-        btn.setPreferredSize(new Dimension(220, 38));
+        btn.setPreferredSize(new Dimension(232, 38));
         btn.setFont(new Font(UITheme.FONT_FAMILY, Font.PLAIN, 13));
         btn.setForeground(new Color(226, 232, 240));
         btn.setBackground(UITheme.BG_SIDEBAR);
         btn.setBorderPainted(false);
         btn.setFocusPainted(false);
         btn.setOpaque(true);
+        btn.putClientProperty("FlatLaf.style",
+                "arc: 8; borderWidth: 0; focusWidth: 0; hoverBackground: #1E293B; "
+                + "disabledBackground: #0F172A; disabledText: #475569;");
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         btn.setBorder(new EmptyBorder(8, 12, 8, 12));
         btn.setAlignmentX(LEFT_ALIGNMENT);
@@ -299,8 +303,8 @@ public class FormUtama extends JFrame {
             JButton[] restricted = {btnMasterBarang, btnMasterKategori, btnMasterInstansi, btnMasterPengguna};
             for (JButton b : restricted) {
                 b.setToolTipText(tooltip);
-                b.setForeground(new Color(100, 116, 139));
-                b.setText(b.getText() + " [Admin]");
+                b.setCursor(Cursor.getDefaultCursor());
+                b.setText(b.getText() + " (Admin)");
             }
         }
     }

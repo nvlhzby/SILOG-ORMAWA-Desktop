@@ -298,7 +298,7 @@ public class PanelPeminjaman extends JPanel {
         int sudahDiKeranjang = getJumlahDiKeranjang(b.getKodeBarang());
         int sisa = Math.max(0, b.getJumlahStok() - sudahDiKeranjang);
         lblInfoStok.setText(String.format(
-                "Pemilik: %s (%s)  |  Stok DB: %d  |  Sisa dapat dipilih: %d  |  Kondisi: %s",
+                "<html>Pemilik: %s (%s)<br>Stok DB: %d  •  Sisa dapat dipilih: %d  •  Kondisi: %s</html>",
                 b.getNamaInstansi(), b.getJenisInstansi(), b.getJumlahStok(), sisa, b.getKondisiTerkini()));
     }
 

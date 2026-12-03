@@ -42,7 +42,7 @@ public class SirkulasiDAO {
                     nextSeq = Integer.parseInt(seqPart) + 1;
                 }
             }
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException | IndexOutOfBoundsException ignored) {
             nextSeq = 1;
         }
         return String.format("%s%03d", prefix, nextSeq);

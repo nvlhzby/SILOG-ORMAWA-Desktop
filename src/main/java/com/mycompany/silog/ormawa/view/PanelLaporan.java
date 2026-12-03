@@ -71,29 +71,39 @@ public class PanelLaporan extends JPanel {
         setBackground(UITheme.BG_CANVAS);
         setBorder(new EmptyBorder(20, 22, 20, 22));
 
-        // Filter & Action Card
-        JPanel filterCard = UITheme.createCardPanel(16);
-        filterCard.setLayout(new BorderLayout(0, 12));
+        // Filter & Action Card (3 baris terstruktur rapi agar tidak terpotong di ukuran 1180px)
+        JPanel filterCard = UITheme.createCardPanel(14);
+        filterCard.setLayout(new GridLayout(3, 1, 0, 8));
 
-        JPanel filterRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
-        filterRow.setOpaque(false);
+        JPanel filterRow1 = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        filterRow1.setOpaque(false);
 
-        txtCari = new JTextField(16);
+        txtCari = new JTextField(20);
         txtCari.putClientProperty("JTextField.placeholderText", "Cari kode / event / petugas...");
         txtCari.addActionListener(e -> loadData());
 
         cmbJenis = new JComboBox<>(new String[]{"Semua", "Pakai Internal", "Pinjam Masuk", "Pinjam Keluar"});
         cmbStatus = new JComboBox<>(new String[]{"Semua", "Dipinjam", "Selesai"});
 
-        txtDariTgl = new JTextField(9);
+        filterRow1.add(UITheme.createFieldLabel("Cari:"));
+        filterRow1.add(txtCari);
+        filterRow1.add(UITheme.createFieldLabel("Jenis:"));
+        filterRow1.add(cmbJenis);
+        filterRow1.add(UITheme.createFieldLabel("Status:"));
+        filterRow1.add(cmbStatus);
+
+        JPanel filterRow2 = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        filterRow2.setOpaque(false);
+
+        txtDariTgl = new JTextField(10);
         txtDariTgl.putClientProperty("JTextField.placeholderText", "YYYY-MM-DD");
-        txtSampaiTgl = new JTextField(9);
+        txtSampaiTgl = new JTextField(10);
         txtSampaiTgl.putClientProperty("JTextField.placeholderText", "YYYY-MM-DD");
 
         JButton btnFilter = UITheme.createPrimaryButton("Terapkan Filter");
         btnFilter.addActionListener(e -> loadData());
 
-        JButton btnReset = UITheme.createSecondaryButton("Reset");
+        JButton btnReset = UITheme.createSecondaryButton("Reset Filter");
         btnReset.addActionListener(e -> {
             txtCari.setText("");
             cmbJenis.setSelectedIndex(0);
@@ -103,33 +113,27 @@ public class PanelLaporan extends JPanel {
             loadData();
         });
 
-        filterRow.add(UITheme.createFieldLabel("Cari:"));
-        filterRow.add(txtCari);
-        filterRow.add(UITheme.createFieldLabel("Jenis:"));
-        filterRow.add(cmbJenis);
-        filterRow.add(UITheme.createFieldLabel("Status:"));
-        filterRow.add(cmbStatus);
-        filterRow.add(UITheme.createFieldLabel("Dari:"));
-        filterRow.add(txtDariTgl);
-        filterRow.add(UITheme.createFieldLabel("s/d:"));
-        filterRow.add(txtSampaiTgl);
-        filterRow.add(btnFilter);
-        filterRow.add(btnReset);
+        filterRow2.add(UITheme.createFieldLabel("Periode Dari:"));
+        filterRow2.add(txtDariTgl);
+        filterRow2.add(UITheme.createFieldLabel("s/d:"));
+        filterRow2.add(txtSampaiTgl);
+        filterRow2.add(btnFilter);
+        filterRow2.add(btnReset);
 
         // Export PDF Action Bar
-        JPanel exportRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        JPanel exportRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         exportRow.setOpaque(false);
 
-        btnBuktiSirkulasi = UITheme.createPrimaryButton("Cetak Bukti Sirkulasi LPJ (PDF)");
+        btnBuktiSirkulasi = UITheme.createPrimaryButton("Bukti Sirkulasi LPJ (PDF)");
         btnBuktiSirkulasi.addActionListener(e -> exportBuktiTerpilih());
 
-        btnInventarisMurni = UITheme.createSuccessButton("Cetak Daftar Inventaris Murni (PDF)");
+        btnInventarisMurni = UITheme.createSuccessButton("Inventaris Murni (PDF)");
         btnInventarisMurni.addActionListener(e -> exportInventarisMurni());
 
-        btnRiwayatPdf = UITheme.createWarningButton("Cetak Laporan Riwayat Sirkulasi (PDF)");
+        btnRiwayatPdf = UITheme.createWarningButton("Riwayat Sirkulasi (PDF)");
         btnRiwayatPdf.addActionListener(e -> exportRiwayatPdf());
 
-        JButton btnDetail = UITheme.createSecondaryButton("Lihat Rincian Transaksi");
+        JButton btnDetail = UITheme.createSecondaryButton("Lihat Rincian");
         btnDetail.addActionListener(e -> bukaDetailTerpilih());
 
         exportRow.add(btnBuktiSirkulasi);
@@ -137,8 +141,9 @@ public class PanelLaporan extends JPanel {
         exportRow.add(btnRiwayatPdf);
         exportRow.add(btnDetail);
 
-        filterCard.add(filterRow, BorderLayout.NORTH);
-        filterCard.add(exportRow, BorderLayout.SOUTH);
+        filterCard.add(filterRow1);
+        filterCard.add(filterRow2);
+        filterCard.add(exportRow);
 
         // KPI Strip
         JPanel kpiGrid = new JPanel(new GridLayout(1, 4, 14, 0));
@@ -168,12 +173,21 @@ public class PanelLaporan extends JPanel {
         table = new JTable(tableModel);
         UITheme.styleTable(table);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.getColumnModel().getColumn(0).setMinWidth(130);
+        table.getColumnModel().getColumn(0).setPreferredWidth(138);
+        table.getColumnModel().getColumn(1).setMinWidth(88);
+        table.getColumnModel().getColumn(1).setPreferredWidth(92);
+        table.getColumnModel().getColumn(2).setMinWidth(108);
+        table.getColumnModel().getColumn(2).setPreferredWidth(112);
         table.getColumnModel().getColumn(2).setCellRenderer(new UITheme.BadgeCellRenderer());
+        table.getColumnModel().getColumn(3).setPreferredWidth(185);
+        table.getColumnModel().getColumn(4).setPreferredWidth(115);
+        table.getColumnModel().getColumn(5).setPreferredWidth(185);
+        table.getColumnModel().getColumn(6).setMinWidth(48);
+        table.getColumnModel().getColumn(6).setMaxWidth(58);
+        table.getColumnModel().getColumn(7).setMinWidth(86);
+        table.getColumnModel().getColumn(7).setPreferredWidth(90);
         table.getColumnModel().getColumn(7).setCellRenderer(new UITheme.BadgeCellRenderer());
-        table.getColumnModel().getColumn(0).setPreferredWidth(140);
-        table.getColumnModel().getColumn(3).setPreferredWidth(210);
-        table.getColumnModel().getColumn(5).setPreferredWidth(230);
-        table.getColumnModel().getColumn(6).setMaxWidth(75);
 
         table.addMouseListener(new MouseAdapter() {
             @Override

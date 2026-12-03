@@ -33,7 +33,7 @@ public class DialogDetailSirkulasi extends JDialog {
         super(owner, "Detail Transaksi Sirkulasi — " + transaksi.getKodeTransaksi(), ModalityType.APPLICATION_MODAL);
         this.transaksi = transaksi;
         initComponents();
-        setSize(820, 520);
+        setSize(940, 540);
         setLocationRelativeTo(owner);
     }
 
@@ -82,8 +82,18 @@ public class DialogDetailSirkulasi extends JDialog {
 
         JTable table = new JTable(model);
         UITheme.styleTable(table);
+        table.getColumnModel().getColumn(0).setMinWidth(85);
+        table.getColumnModel().getColumn(0).setPreferredWidth(90);
+        table.getColumnModel().getColumn(1).setPreferredWidth(185);
+        table.getColumnModel().getColumn(2).setPreferredWidth(145);
+        table.getColumnModel().getColumn(3).setPreferredWidth(60);
+        table.getColumnModel().getColumn(4).setMinWidth(85);
+        table.getColumnModel().getColumn(4).setPreferredWidth(90);
         table.getColumnModel().getColumn(4).setCellRenderer(new UITheme.BadgeCellRenderer());
+        table.getColumnModel().getColumn(5).setMinWidth(105);
+        table.getColumnModel().getColumn(5).setPreferredWidth(115);
         table.getColumnModel().getColumn(5).setCellRenderer(new UITheme.BadgeCellRenderer());
+        table.getColumnModel().getColumn(6).setPreferredWidth(230);
         tableCard.add(UITheme.createStyledScrollPane(table), BorderLayout.CENTER);
 
         JLabel lblSummary = new JLabel(String.format(

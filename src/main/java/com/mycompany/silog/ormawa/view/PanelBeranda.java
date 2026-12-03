@@ -177,7 +177,7 @@ public class PanelBeranda extends JPanel {
             lblValDipinjam.setText(String.valueOf(stats.getTransaksiDipinjam()));
             lblValSelesai.setText(String.valueOf(stats.getTransaksiSelesai()));
             lblInfoAlert.setText(String.format(
-                    "Ringkasan Operasional: %d unit sedang beredar pada %d transaksi aktif  |  %d jenis barang berstatus tidak 'Baik'.",
+                    "Aktif: %d unit beredar (%d transaksi)  •  %d aset tidak berkondisi 'Baik'",
                     stats.getTotalUnitSedangDipinjam(),
                     stats.getTransaksiDipinjam(),
                     stats.getBarangKondisiRusak()));

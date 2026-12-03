@@ -89,7 +89,17 @@ public class PanelPengembalian extends JPanel {
         tableAktif = new JTable(modelAktif);
         UITheme.styleTable(tableAktif);
         tableAktif.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        tableAktif.getColumnModel().getColumn(0).setMinWidth(135);
+        tableAktif.getColumnModel().getColumn(0).setPreferredWidth(145);
+        tableAktif.getColumnModel().getColumn(1).setPreferredWidth(190);
+        tableAktif.getColumnModel().getColumn(2).setMinWidth(112);
+        tableAktif.getColumnModel().getColumn(2).setPreferredWidth(115);
         tableAktif.getColumnModel().getColumn(2).setCellRenderer(new UITheme.BadgeCellRenderer());
+        tableAktif.getColumnModel().getColumn(4).setMinWidth(90);
+        tableAktif.getColumnModel().getColumn(5).setMinWidth(90);
+        tableAktif.getColumnModel().getColumn(6).setPreferredWidth(75);
+        tableAktif.getColumnModel().getColumn(7).setMinWidth(90);
+        tableAktif.getColumnModel().getColumn(7).setPreferredWidth(95);
         tableAktif.getColumnModel().getColumn(7).setCellRenderer(new UITheme.BadgeCellRenderer());
 
         tableAktif.getSelectionModel().addListSelectionListener(e -> {
@@ -119,28 +129,36 @@ public class PanelPengembalian extends JPanel {
         };
         tableDetail = new JTable(modelDetail);
         UITheme.styleTable(tableDetail);
+        tableDetail.putClientProperty("terminateEditOnFocusLost", Boolean.TRUE);
         tableDetail.getColumnModel().getColumn(0).setMaxWidth(55);
-        tableDetail.getColumnModel().getColumn(3).setMaxWidth(75);
+        tableDetail.getColumnModel().getColumn(1).setPreferredWidth(95);
+        tableDetail.getColumnModel().getColumn(2).setPreferredWidth(200);
+        tableDetail.getColumnModel().getColumn(3).setMaxWidth(65);
+        tableDetail.getColumnModel().getColumn(4).setMinWidth(105);
         tableDetail.getColumnModel().getColumn(4).setCellRenderer(new UITheme.BadgeCellRenderer());
 
         JComboBox<String> cmbKondisiEditor = new JComboBox<>(new String[]{"Baik", "Rusak Ringan", "Rusak Berat", "Hilang"});
         tableDetail.getColumnModel().getColumn(5).setCellEditor(new DefaultCellEditor(cmbKondisiEditor));
-        tableDetail.getColumnModel().getColumn(5).setPreferredWidth(145);
+        tableDetail.getColumnModel().getColumn(5).setMinWidth(145);
+        tableDetail.getColumnModel().getColumn(5).setPreferredWidth(150);
         tableDetail.getColumnModel().getColumn(6).setPreferredWidth(250);
 
         bottomCard.add(UITheme.createStyledScrollPane(tableDetail), BorderLayout.CENTER);
 
-        JPanel footer = new JPanel(new BorderLayout(12, 0));
+        JPanel footer = new JPanel(new BorderLayout(16, 0));
         footer.setOpaque(false);
-        JLabel lblNote = new JLabel("Catatan: Klik kolom 'Kondisi Kembali' atau 'Catatan LPJ' untuk mengedit. Unit berstatus selain 'Hilang' otomatis dikembalikan ke stok.");
+        JLabel lblNote = new JLabel("<html>Catatan: Klik kolom Kondisi Kembali atau Catatan LPJ untuk mengubah.<br>Unit selain 'Hilang' otomatis dikembalikan ke stok master.</html>");
         lblNote.setFont(UITheme.FONT_SMALL);
         lblNote.setForeground(UITheme.TEXT_SECONDARY);
-        footer.add(lblNote, BorderLayout.WEST);
+        footer.add(lblNote, BorderLayout.CENTER);
 
         btnProses = UITheme.createSuccessButton("Proses Pengembalian & Selesaikan");
         btnProses.setEnabled(false);
         btnProses.addActionListener(e -> prosesPengembalian());
-        footer.add(btnProses, BorderLayout.EAST);
+        JPanel btnWrap = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 2));
+        btnWrap.setOpaque(false);
+        btnWrap.add(btnProses);
+        footer.add(btnWrap, BorderLayout.EAST);
 
         bottomCard.add(footer, BorderLayout.SOUTH);
 
@@ -154,6 +172,9 @@ public class PanelPengembalian extends JPanel {
     }
 
     public void refreshData() {
+        if (tableDetail.isEditing()) {
+            tableDetail.getCellEditor().cancelCellEditing();
+        }
         selectedTrx = null;
         activeDetails.clear();
         modelDetail.setRowCount(0);
@@ -185,6 +206,9 @@ public class PanelPengembalian extends JPanel {
     }
 
     private void loadDetailTransaksi(String kodeTransaksi) {
+        if (tableDetail.isEditing()) {
+            tableDetail.getCellEditor().cancelCellEditing();
+        }
         modelDetail.setRowCount(0);
         try {
             selectedTrx = sirkulasiDAO.findByKodeWithDetails(kodeTransaksi);

@@ -114,14 +114,14 @@ public class PanelKategoriBarang extends JPanel {
         JPanel tableCard = UITheme.createCardPanel(16);
         tableCard.setLayout(new BorderLayout(0, 12));
 
-        JPanel topBar = new JPanel(new BorderLayout(10, 0));
+        JPanel topBar = new JPanel(new BorderLayout(0, 8));
         topBar.setOpaque(false);
         lblTotal = UITheme.createSectionTitle("Daftar Kategori Barang");
-        topBar.add(lblTotal, BorderLayout.WEST);
+        topBar.add(lblTotal, BorderLayout.NORTH);
 
-        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         searchPanel.setOpaque(false);
-        txtCari = new JTextField(18);
+        txtCari = new JTextField(22);
         txtCari.putClientProperty("JTextField.placeholderText", "Cari nama kategori...");
         txtCari.addActionListener(e -> refreshData());
 
@@ -137,7 +137,7 @@ public class PanelKategoriBarang extends JPanel {
         searchPanel.add(txtCari);
         searchPanel.add(btnCari);
         searchPanel.add(btnRefresh);
-        topBar.add(searchPanel, BorderLayout.EAST);
+        topBar.add(searchPanel, BorderLayout.SOUTH);
 
         tableModel = new DefaultTableModel(new String[]{"ID", "Nama Kategori"}, 0) {
             @Override

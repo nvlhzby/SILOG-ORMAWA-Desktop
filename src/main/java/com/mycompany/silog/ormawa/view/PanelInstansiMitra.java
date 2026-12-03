@@ -127,14 +127,14 @@ public class PanelInstansiMitra extends JPanel {
         JPanel tableCard = UITheme.createCardPanel(16);
         tableCard.setLayout(new BorderLayout(0, 12));
 
-        JPanel topBar = new JPanel(new BorderLayout(10, 0));
+        JPanel topBar = new JPanel(new BorderLayout(0, 8));
         topBar.setOpaque(false);
         lblTotal = UITheme.createSectionTitle("Daftar Instansi Mitra");
-        topBar.add(lblTotal, BorderLayout.WEST);
+        topBar.add(lblTotal, BorderLayout.NORTH);
 
-        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         searchPanel.setOpaque(false);
-        txtCari = new JTextField(16);
+        txtCari = new JTextField(18);
         txtCari.putClientProperty("JTextField.placeholderText", "Cari nama atau kontak...");
         txtCari.addActionListener(e -> refreshData());
 
@@ -155,7 +155,7 @@ public class PanelInstansiMitra extends JPanel {
         searchPanel.add(cmbFilterJenis);
         searchPanel.add(btnCari);
         searchPanel.add(btnRefresh);
-        topBar.add(searchPanel, BorderLayout.EAST);
+        topBar.add(searchPanel, BorderLayout.SOUTH);
 
         tableModel = new DefaultTableModel(new String[]{"ID", "Nama Instansi", "Jenis", "Kontak"}, 0) {
             @Override
@@ -225,6 +225,11 @@ public class PanelInstansiMitra extends JPanel {
     private void simpanData() {
         if (!validateInputs()) return;
         try {
+            if (dao.existsByName(txtNama.getText(), null)) {
+                ValidationUtil.showError(this, "Data Duplikat",
+                        "Instansi \"" + txtNama.getText().trim() + "\" sudah terdaftar.");
+                return;
+            }
             InstansiMitra m = new InstansiMitra(0, txtNama.getText().trim(),
                     cmbJenis.getSelectedItem().toString(), txtKontak.getText().trim());
             dao.insert(m);
@@ -238,8 +243,14 @@ public class PanelInstansiMitra extends JPanel {
 
     private void ubahData() {
         if (txtId.getText().isBlank() || !validateInputs()) return;
+        int id = Integer.parseInt(txtId.getText());
         try {
-            InstansiMitra m = new InstansiMitra(Integer.parseInt(txtId.getText()),
+            if (dao.existsByName(txtNama.getText(), id)) {
+                ValidationUtil.showError(this, "Data Duplikat",
+                        "Nama instansi \"" + txtNama.getText().trim() + "\" sudah digunakan.");
+                return;
+            }
+            InstansiMitra m = new InstansiMitra(id,
                     txtNama.getText().trim(), cmbJenis.getSelectedItem().toString(), txtKontak.getText().trim());
             dao.update(m);
             ValidationUtil.showInfo(this, "Berhasil", "Data instansi mitra berhasil diperbarui.");

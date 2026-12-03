@@ -149,19 +149,19 @@ public class PanelBarangLogistik extends JPanel {
         JPanel tableCard = UITheme.createCardPanel(16);
         tableCard.setLayout(new BorderLayout(0, 12));
 
-        JPanel topBar = new JPanel(new BorderLayout(10, 0));
+        JPanel topBar = new JPanel(new BorderLayout(0, 8));
         topBar.setOpaque(false);
         lblTotal = UITheme.createSectionTitle("Daftar Inventaris Barang Logistik");
-        topBar.add(lblTotal, BorderLayout.WEST);
+        topBar.add(lblTotal, BorderLayout.NORTH);
 
-        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         searchPanel.setOpaque(false);
-        txtCari = new JTextField(16);
+        txtCari = new JTextField(18);
         txtCari.putClientProperty("JTextField.placeholderText", "Cari kode atau nama barang...");
         txtCari.addActionListener(e -> loadTable());
 
         cmbFilterKategori = new JComboBox<>();
-        cmbFilterKategori.setPreferredSize(new Dimension(155, 30));
+        cmbFilterKategori.setPreferredSize(new Dimension(165, 30));
         cmbFilterKategori.addActionListener(e -> {
             if (!loadingCombos) {
                 loadTable();
@@ -184,7 +184,7 @@ public class PanelBarangLogistik extends JPanel {
         searchPanel.add(cmbFilterKategori);
         searchPanel.add(btnCari);
         searchPanel.add(btnRefresh);
-        topBar.add(searchPanel, BorderLayout.EAST);
+        topBar.add(searchPanel, BorderLayout.SOUTH);
 
         tableModel = new DefaultTableModel(
                 new String[]{"Kode", "Nama Barang", "Kategori", "Pemilik / Instansi", "Stok", "Kondisi"}, 0) {
@@ -196,9 +196,14 @@ public class PanelBarangLogistik extends JPanel {
         table = new JTable(tableModel);
         UITheme.styleTable(table);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.getColumnModel().getColumn(0).setPreferredWidth(90);
-        table.getColumnModel().getColumn(1).setPreferredWidth(210);
+        table.getColumnModel().getColumn(0).setMinWidth(75);
+        table.getColumnModel().getColumn(0).setPreferredWidth(85);
+        table.getColumnModel().getColumn(1).setPreferredWidth(215);
+        table.getColumnModel().getColumn(2).setPreferredWidth(115);
+        table.getColumnModel().getColumn(3).setPreferredWidth(145);
+        table.getColumnModel().getColumn(4).setMinWidth(65);
         table.getColumnModel().getColumn(4).setPreferredWidth(70);
+        table.getColumnModel().getColumn(5).setMinWidth(105);
         table.getColumnModel().getColumn(5).setPreferredWidth(115);
         table.getColumnModel().getColumn(5).setCellRenderer(new UITheme.BadgeCellRenderer());
 
@@ -221,6 +226,7 @@ public class PanelBarangLogistik extends JPanel {
 
     public void refreshData() {
         loadDropdowns();
+        resetForm();
         loadTable();
     }
 
